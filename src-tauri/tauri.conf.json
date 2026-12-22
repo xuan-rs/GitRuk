@@ -13,8 +13,10 @@
     "windows": [
       {
         "title": "gitruk",
-        "width": 800,
-        "height": 600
+        "width": 1120,
+        "height": 720,
+        "minWidth": 900,
+        "minHeight": 600
       }
     ],
     "security": {
