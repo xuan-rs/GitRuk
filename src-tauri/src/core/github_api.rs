@@ -1,8 +1,11 @@
+use std::time::Duration;
+
 use serde_json::{json, Value};
 
 use super::network;
 
 const RESULT_LIMIT: usize = 10;
+const STREAM_INTERVAL: Duration = Duration::from_millis(40);
 
 fn map_repositories(data: &Value) -> Vec<Value> {
     data.get("items")
@@ -20,7 +23,12 @@ fn map_repositories(data: &Value) -> Vec<Value> {
                             .unwrap_or(""),
                         "stars": repo.get("stargazers_count").and_then(|v| v.as_u64()).unwrap_or(0),
                         "language": repo.get("language").and_then(|v| v.as_str()).unwrap_or("Unknown"),
-                        "updated_at": repo.get("updated_at").and_then(|v| v.as_str()).unwrap_or("")
+                        "updated_at": repo.get("updated_at").and_then(|v| v.as_str()).unwrap_or(""),
+                        "image": repo
+                            .get("owner")
+                            .and_then(|owner| owner.get("avatar_url"))
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
                     })
                 })
                 .collect()
@@ -28,11 +36,10 @@ fn map_repositories(data: &Value) -> Vec<Value> {
         .unwrap_or_default()
 }
 
-/// Search GitHub repositories by repository name and return up to 10 results.
-pub async fn search_repositories(name: String) -> Value {
+async fn fetch_repositories(name: &str) -> Result<Vec<Value>, String> {
     let query = name.trim();
     if query.is_empty() {
-        return json!({ "items": [] });
+        return Ok(Vec::new());
     }
 
     let encoded: String = url::form_urlencoded::byte_serialize(query.as_bytes()).collect();
@@ -40,8 +47,33 @@ pub async fn search_repositories(name: String) -> Value {
         "https://api.github.com/search/repositories?q={encoded}+in:name&per_page={RESULT_LIMIT}&sort=stars&order=desc"
     );
 
-    match network::get_json(&endpoint).await {
-        Ok(data) => json!({ "items": map_repositories(&data) }),
+    let data = network::get_json(&endpoint).await?;
+    Ok(map_repositories(&data))
+}
+
+/// Search GitHub repositories by repository name and return up to 10 results.
+pub async fn search_repositories(name: String) -> Value {
+    match fetch_repositories(&name).await {
+        Ok(items) => json!({ "items": items }),
+        Err(err) => json!({ "error": err, "items": [] }),
+    }
+}
+
+/// Search repositories and emit each item as soon as it is available.
+pub async fn stream_search_repositories<F>(name: String, mut on_repo: F) -> Value
+where
+    F: FnMut(Value),
+{
+    match fetch_repositories(&name).await {
+        Ok(items) => {
+            for repo in items {
+                on_repo(repo);
+                // GitHub returns the page in one response; pace emissions so the UI
+                // renders results progressively instead of all at once.
+                tokio::time::sleep(STREAM_INTERVAL).await;
+            }
+            json!({ "items": [] })
+        }
         Err(err) => json!({ "error": err, "items": [] }),
     }
 }

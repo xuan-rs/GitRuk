@@ -7,24 +7,11 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Build
-target/
-
 # IDE
-.vscode/*
 !.vscode/extensions.json
-.idea
+.vscode/
+.idea/
 
 # Other ...
-
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
 node_modules
 dist
-dist-ssr
-*.local
