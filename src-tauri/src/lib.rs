@@ -3,8 +3,12 @@ use serde_json::Value;
 pub mod core;
 
 #[tauri::command]
-async fn search_repositories(name: String, on_repo: tauri::ipc::Channel<Value>) -> Value {
-    core::github_api::stream_search_repositories(name, |repo| {
+async fn search_repositories(
+    name: String,
+    language: String,
+    on_repo: tauri::ipc::Channel<Value>,
+) -> Value {
+    core::github_api::stream_search_repositories(name, language, |repo| {
         let _ = on_repo.send(repo);
     })
     .await

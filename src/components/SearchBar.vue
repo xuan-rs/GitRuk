@@ -34,6 +34,10 @@ const emit = defineEmits<{
   display: flex;
   justify-content: center;
   gap: 8px;
+  transition:
+    width 0.25s ease 0s,
+    max-width 0.25s ease 0s,
+    gap 0.25s ease 0s;
 }
 
 .search-input {
@@ -44,13 +48,19 @@ const emit = defineEmits<{
   font-size: 14px;
   line-height: 20px;
   color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(217, 245, 238, 0.9);
   border-radius: 10px;
   outline: none;
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
   transition:
     border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    box-shadow 0.2s ease,
+    border-radius 0.25s ease 0s,
+    padding 0.25s ease 0s,
+    max-width 0.25s ease 0s,
+    background-color 0.25s ease 0s;
 }
 
 .search-input::placeholder {
@@ -58,12 +68,14 @@ const emit = defineEmits<{
 }
 
 .search-input:hover {
-  border-color: var(--accent);
+  border-color: #bfeee4;
+  background: rgba(255, 255, 255, 0.78);
 }
 
 .search-input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(126, 232, 213, 0.3);
+  box-shadow: 0 6px 18px rgba(42, 140, 128, 0.1);
+  background: rgba(255, 255, 255, 0.84);
 }
 
 .search-button {
@@ -72,17 +84,21 @@ const emit = defineEmits<{
   font-weight: 600;
   line-height: 20px;
   color: var(--accent-text);
-  background: var(--accent);
-  border: none;
+  background: rgba(126, 232, 213, 0.72);
+  border: 1px solid rgba(126, 232, 213, 0.45);
   border-radius: 10px;
   cursor: pointer;
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
   transition:
     background 0.15s ease,
-    transform 0.15s ease;
+    transform 0.15s ease,
+    border-radius 0.25s ease 0s,
+    padding 0.25s ease 0s;
 }
 
 .search-button:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: rgba(94, 234, 212, 0.82);
   transform: translateY(-1px);
 }
 

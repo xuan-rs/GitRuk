@@ -4,8 +4,17 @@ import SearchSidebar from "./components/SearchSidebar.vue";
 import RepositoryList from "./components/RepositoryList.vue";
 import { useRepositorySearch } from "./composables/useRepositorySearch";
 
-const { query, results, selectedLanguage, loading, error, hasSearched, search } =
-  useRepositorySearch();
+const {
+  query,
+  results,
+  availableLanguages,
+  selectedLanguage,
+  loading,
+  error,
+  hasSearched,
+  search,
+  selectLanguage,
+} = useRepositorySearch();
 </script>
 
 <template>
@@ -15,7 +24,11 @@ const { query, results, selectedLanguage, loading, error, hasSearched, search } 
     </div>
     <Transition name="sidebar">
       <aside v-if="hasSearched" class="sidebar">
-        <SearchSidebar v-model:language="selectedLanguage" />
+        <SearchSidebar
+          :language="selectedLanguage"
+          :languages="availableLanguages"
+          @select="selectLanguage"
+        />
       </aside>
     </Transition>
     <div v-if="hasSearched" class="content">
@@ -32,6 +45,9 @@ const { query, results, selectedLanguage, loading, error, hasSearched, search } 
 
 <style scoped>
 .page {
+  --sidebar-left: 24px;
+  --sidebar-width: 200px;
+  --sidebar-gap: 20px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -43,25 +59,90 @@ const { query, results, selectedLanguage, loading, error, hasSearched, search } 
 .search-slot {
   position: fixed;
   top: 50vh;
-  left: 50%;
-  width: min(660px, 100%);
+  left: 0;
+  right: 0;
   display: flex;
   justify-content: center;
-  padding: 0;
-  transform: translate(-50%, -50%);
+  padding: 0 24px;
+  transform: translateY(-50%);
+  background-color: transparent;
+  box-shadow: inset 0 -1px 0 transparent;
   transition:
-    top 0.35s ease,
-    transform 0.35s ease,
-    padding 0.35s ease,
-    background-color 0.35s ease;
+    left 0.25s ease 0s,
+    padding 0.25s ease 0s,
+    max-width 0.25s ease 0s,
+    background-color 0.25s ease 0s,
+    box-shadow 0.25s ease 0s,
+    top 0.28s ease 0.18s,
+    transform 0.28s ease 0.18s;
   z-index: 10;
 }
 
 .page.searched .search-slot {
   top: 0;
-  padding: 24px 0;
-  transform: translate(-50%, 0);
-  background: var(--bg);
+  left: calc(var(--sidebar-left) + var(--sidebar-width));
+  right: 0;
+  padding: 0;
+  transform: translateY(0);
+  background: rgba(246, 253, 251, 0.72);
+  box-shadow: inset 0 -1px 0 var(--border);
+  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  transition:
+    top 0.28s ease 0s,
+    transform 0.28s ease 0s,
+    left 0.28s ease 0.22s,
+    padding 0.28s ease 0.22s,
+    max-width 0.28s ease 0.22s,
+    background-color 0.25s ease 0.22s,
+    box-shadow 0.25s ease 0.22s;
+}
+
+.page.searched .search-slot :deep(.search-wrap) {
+  width: 100%;
+  max-width: 100%;
+  gap: 0;
+  transition:
+    width 0.28s ease 0.22s,
+    max-width 0.28s ease 0.22s,
+    gap 0.28s ease 0.22s;
+}
+
+.page.searched .search-slot :deep(.search-input) {
+  max-width: 100%;
+  border: 0 solid transparent;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 14px 20px;
+  background: rgba(255, 255, 255, 0.62);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    border-radius 0.28s ease 0.22s,
+    padding 0.28s ease 0.22s,
+    max-width 0.28s ease 0.22s,
+    background-color 0.25s ease 0.22s;
+}
+
+.page.searched .search-slot :deep(.search-input:hover),
+.page.searched .search-slot :deep(.search-input:focus) {
+  border-right-color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.page.searched .search-slot :deep(.search-button) {
+  border-radius: 0;
+  padding: 14px 28px;
+  border: 0;
+  border-left: 1px solid rgba(126, 232, 213, 0.35);
+  background: rgba(126, 232, 213, 0.72);
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease,
+    border-radius 0.28s ease 0.22s,
+    padding 0.28s ease 0.22s;
 }
 
 .content {
@@ -69,15 +150,15 @@ const { query, results, selectedLanguage, loading, error, hasSearched, search } 
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 20px;
+  gap: var(--sidebar-gap);
 }
 
 .page.searched .content {
-  margin-top: 116px;
+  margin-top: 80px;
 }
 
 .sidebar-spacer {
-  width: 200px;
+  width: var(--sidebar-width);
   flex-shrink: 0;
 }
 
@@ -85,8 +166,8 @@ const { query, results, selectedLanguage, loading, error, hasSearched, search } 
   position: fixed;
   top: 0;
   bottom: 0;
-  left: 24px;
-  width: 200px;
+  left: var(--sidebar-left);
+  width: var(--sidebar-width);
   padding: 16px 0 24px;
   overflow-y: auto;
   z-index: 20;

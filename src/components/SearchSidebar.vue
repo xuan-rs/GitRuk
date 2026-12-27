@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 const props = defineProps<{
   language: string;
+  languages: string[];
 }>();
 
 const emit = defineEmits<{
-  "update:language": [value: string];
+  select: [value: string];
 }>();
 
 type GroupId = "types" | "languages" | "advanced";
@@ -20,7 +21,7 @@ type Group = {
 
 const openGroup = ref<GroupId | null>("types");
 
-const groups: Group[] = [
+const groups = computed<Group[]>(() => [
   {
     id: "types",
     title: "Types",
@@ -35,13 +36,7 @@ const groups: Group[] = [
     title: "Languages",
     items: [
       { label: "All", value: "" },
-      { label: "Shell", value: "Shell" },
-      { label: "Python", value: "Python" },
-      { label: "C++", value: "C++" },
-      { label: "Rust", value: "Rust" },
-      { label: "JavaScript", value: "JavaScript" },
-      { label: "TypeScript", value: "TypeScript" },
-      { label: "Go", value: "Go" },
+      ...props.languages.map((language) => ({ label: language, value: language })),
     ],
     selectable: true,
   },
@@ -51,14 +46,14 @@ const groups: Group[] = [
     items: ["Owner", "Size", "Number of followers"].map((label) => ({ label, value: label })),
     selectable: false,
   },
-];
+]);
 
 function toggle(id: GroupId) {
   openGroup.value = openGroup.value === id ? null : id;
 }
 
 function selectLanguage(value: string) {
-  emit("update:language", props.language === value && value !== "" ? "" : value);
+  emit("select", value);
 }
 </script>
 
