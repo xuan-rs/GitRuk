@@ -10,7 +10,7 @@ const emit = defineEmits<{
   select: [value: string];
 }>();
 
-type GroupId = "types" | "languages" | "advanced";
+type GroupId = "languages";
 type MenuItem = { label: string; value: string };
 type Group = {
   id: GroupId;
@@ -19,18 +19,9 @@ type Group = {
   selectable: boolean;
 };
 
-const openGroup = ref<GroupId | null>("types");
+const openGroup = ref<GroupId | null>("languages");
 
 const groups = computed<Group[]>(() => [
-  {
-    id: "types",
-    title: "Types",
-    items: ["Code", "Repositories", "Issues", "Pull Requests"].map((label) => ({
-      label,
-      value: label,
-    })),
-    selectable: false,
-  },
   {
     id: "languages",
     title: "Languages",
@@ -39,12 +30,6 @@ const groups = computed<Group[]>(() => [
       ...props.languages.map((language) => ({ label: language, value: language })),
     ],
     selectable: true,
-  },
-  {
-    id: "advanced",
-    title: "Advanced",
-    items: ["Owner", "Size", "Number of followers"].map((label) => ({ label, value: label })),
-    selectable: false,
   },
 ]);
 
