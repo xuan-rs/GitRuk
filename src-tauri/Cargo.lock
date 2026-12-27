@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "GitRuk"
-version = "27.0.0-alpha.1"
+version = "27.0.0-alpha.2"
 dependencies = [
  "reqwest",
  "rustls",
