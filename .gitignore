@@ -12,6 +12,10 @@ lerna-debug.log*
 .vscode/
 .idea/
 
+# Cache
+*.pyc
+__pycache__/
+
 # Other ...
 node_modules
 dist
