@@ -12,7 +12,9 @@ edition = "2024"
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "gitruk_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# `rlib` is enough for desktop builds. `cdylib` on Windows GNU fails to link
+# because rustc passes `--exclude-all-symbols`, which MinGW gcc rejects.
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -34,10 +36,11 @@ reqwest = { version = "0.13.5", default-features = false, features = [
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 
 
-# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+# Low-memory release profile: thin LTO and multiple codegen units trade a bit
+# of binary size and speed for lower peak memory usage.
 [profile.release]
-codegen-units = 1
-lto = true
-opt-level = 3
+codegen-units = 16
+lto = "thin"
+opt-level = 2
 panic = "abort"
 strip = true
