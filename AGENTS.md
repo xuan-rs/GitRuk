@@ -22,3 +22,4 @@ This is a cross-platform third-party GitHub client built using Rust + Tauri 2 (V
 ## About Backend
 
 - If testing is required, it can only be conducted in `/src-tauri/tests/`
+  - If you want cross-platform test, use `GitHub Actions`

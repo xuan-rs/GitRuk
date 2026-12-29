@@ -6,6 +6,16 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
+# Cargo has no hard memory cap, so keep peak memory low by compiling one crate
+# at a time and trading some release optimization for lower memory usage.
+LOW_MEMORY_CARGO_ENV = {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "16",
+    "CARGO_PROFILE_RELEASE_LTO": "thin",
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": "2",
+}
+
 
 def _resolve_command(args: list[str]) -> list[str]:
     """Resolve the executable path."""
@@ -15,13 +25,23 @@ def _resolve_command(args: list[str]) -> list[str]:
     return [exe, *args[1:]]
 
 
-def _run(args: list[str]) -> int:
+def _build_env() -> dict[str, str]:
+    """Return the environment with low-memory Cargo defaults applied locally."""
+    env = os.environ.copy()
+    if not env.get("GITHUB_ACTIONS"):
+        for key, value in LOW_MEMORY_CARGO_ENV.items():
+            env.setdefault(key, value)
+    return env
+
+
+def _run(args: list[str], env: dict[str, str]) -> int:
     """Execute a command and return its exit code."""
     print(f"Running: {' '.join(args)}", flush=True)
     resolved = _resolve_command(args)
     return subprocess.run(
         args=resolved,
         cwd=REPO_ROOT,
+        env=env,
         check=False,
     ).returncode
 
@@ -33,24 +53,8 @@ def _split_env(name: str) -> list[str]:
     return [item for item in raw.replace(",", " ").split() if item]
 
 
-def _default_targets(system: str) -> list[str | None]:
-    # None means the host default target.
-    if system == "Windows":
-        return [
-            "x86_64-pc-windows-msvc",
-            "i686-pc-windows-msvc",
-            "aarch64-pc-windows-msvc",
-        ]
-    if system == "Darwin":
-        return [
-            "x86_64-apple-darwin",
-            "aarch64-apple-darwin",
-        ]
-    if system == "Linux":
-        return [
-            "x86_64-unknown-linux-gnu",
-            "aarch64-unknown-linux-gnu",
-        ]
+def _default_targets(_system: str) -> list[str | None]:
+    # Local builds target the host toolchain; use GITRUK_TARGETS to cross-compile.
     return [None]
 
 
@@ -81,8 +85,9 @@ def _build_commands() -> list[list[str]]:
 
 
 def main() -> int:
+    env = _build_env()
     for args in _build_commands():
-        exit_code = _run(args)
+        exit_code = _run(args, env)
         if exit_code != 0:
             print(f"Command failed with exit code {exit_code}: {' '.join(args)}", flush=True)
             return exit_code
