@@ -21,7 +21,10 @@ type Group = {
   items: MenuItem[];
 };
 
-const openGroup = ref<GroupId | null>("languages");
+const openGroups = ref<Record<GroupId, boolean>>({
+  languages: true,
+  advanced: false,
+});
 
 const groups = computed<Group[]>(() => [
   {
@@ -42,12 +45,14 @@ const groups = computed<Group[]>(() => [
   },
 ]);
 
+const hasOpenGroup = computed(() => Object.values(openGroups.value).some(Boolean));
+
 function isOpen(id: GroupId) {
-  return openGroup.value === id;
+  return openGroups.value[id];
 }
 
 function toggle(id: GroupId) {
-  openGroup.value = openGroup.value === id ? null : id;
+  openGroups.value[id] = !openGroups.value[id];
 }
 
 function isActive(id: GroupId, value: string) {
@@ -66,10 +71,10 @@ function selectItem(id: GroupId, value: string) {
 <template>
   <div class="sidebar-panel">
     <Transition name="spacer">
-      <div v-if="!groups.some((group) => isOpen(group.id))" class="spacer"></div>
+      <div v-if="!hasOpenGroup" class="spacer"></div>
     </Transition>
     <template v-for="(group, index) in groups" :key="group.id">
-      <div class="group" :class="[group.id, { separated: index > 0 }]">
+      <div class="group" :class="[group.id, { open: isOpen(group.id), separated: index > 0 }]">
         <button
           type="button"
           class="group-header"
@@ -96,9 +101,6 @@ function selectItem(id: GroupId, value: string) {
           </div>
         </Transition>
       </div>
-      <Transition name="spacer">
-        <div v-if="isOpen(group.id)" class="spacer"></div>
-      </Transition>
     </template>
   </div>
 </template>
@@ -107,7 +109,7 @@ function selectItem(id: GroupId, value: string) {
 .sidebar-panel {
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 40px);
+  height: calc(100vh - 40px);
   padding: 2px 16px 2px 0;
   background: transparent;
   border-right: 1px solid var(--border);
@@ -124,9 +126,29 @@ function selectItem(id: GroupId, value: string) {
   flex-grow: 0;
 }
 
+.group {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  min-height: 0;
+  transition:
+    flex-grow 0.22s ease,
+    flex-basis 0.22s ease;
+}
+
+.group.open {
+  flex: 1 1 0;
+}
+
+.group:not(.open) .group-list-wrap {
+  flex: 0 0 auto;
+}
+
 .group-list-wrap {
   display: grid;
   grid-template-rows: 1fr;
+  flex: 1 1 0;
+  min-height: 0;
   opacity: 1;
   transition:
     grid-template-rows 0.22s ease,
@@ -141,7 +163,8 @@ function selectItem(id: GroupId, value: string) {
 
 .group-list-wrap > .group-list {
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .group.separated {
