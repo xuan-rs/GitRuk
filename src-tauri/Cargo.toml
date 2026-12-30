@@ -1,8 +1,8 @@
 [package]
 name = "GitRuk"
-version = "27.0.0-alpha.2"
+version = "27.0.0-alpha.3"
 description = ""
-authors = ["you"]
+authors = ["xuan-rs"]
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
