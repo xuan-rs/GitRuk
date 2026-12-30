@@ -1,0 +1,63 @@
+<script setup lang="ts">
+import type { User } from "../types/repository";
+import UserCard from "./UserCard.vue";
+
+defineProps<{
+  results: User[];
+  loading: boolean;
+  error: string;
+  hasSearched: boolean;
+}>();
+</script>
+
+<template>
+  <section v-if="hasSearched" class="results" aria-live="polite">
+    <p v-if="loading && !results.length" class="status">Searching...</p>
+    <template v-else>
+      <p v-if="error" class="status error">{{ error }}</p>
+      <p v-if="results.length" class="status count">{{ results.length }} users</p>
+      <p v-else-if="!error" class="status">No users found.</p>
+    </template>
+
+    <ul v-if="results.length" class="user-list">
+      <UserCard v-for="user in results" :key="user.login" :user="user" />
+    </ul>
+  </section>
+</template>
+
+<style scoped>
+.results {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+
+.status {
+  margin: 0;
+  padding: 16px 4px;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.status.error {
+  color: var(--error);
+}
+
+.status.count {
+  padding: 8px 4px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-strong);
+  text-align: left;
+}
+
+.user-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+</style>

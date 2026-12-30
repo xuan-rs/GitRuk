@@ -2,11 +2,14 @@
 import SearchBar from "./components/SearchBar.vue";
 import SearchSidebar from "./components/SearchSidebar.vue";
 import RepositoryList from "./components/RepositoryList.vue";
+import UserList from "./components/UserList.vue";
 import { useRepositorySearch } from "./composables/useRepositorySearch";
 
 const {
   query,
-  results,
+  searchMode,
+  repositories,
+  users,
   availableLanguages,
   selectedLanguage,
   loading,
@@ -14,31 +17,43 @@ const {
   hasSearched,
   search,
   selectLanguage,
+  selectMode,
 } = useRepositorySearch();
 </script>
 
 <template>
   <main class="page" :class="{ searched: hasSearched }">
     <div class="search-slot">
-      <SearchBar v-model="query" :loading="loading" @search="search" />
+      <SearchBar
+        v-model="query"
+        :loading="loading"
+        :placeholder="
+          searchMode === 'users' ? 'Search users by login' : 'Search repositories by name'
+        "
+        @search="search"
+      />
     </div>
     <Transition name="sidebar">
       <aside v-if="hasSearched" class="sidebar">
         <SearchSidebar
+          :mode="searchMode"
           :language="selectedLanguage"
           :languages="availableLanguages"
           @select="selectLanguage"
+          @select-mode="selectMode"
         />
       </aside>
     </Transition>
     <div v-if="hasSearched" class="content">
       <div class="sidebar-spacer" aria-hidden="true"></div>
       <RepositoryList
-        :results="results"
+        v-if="searchMode === 'repositories'"
+        :results="repositories"
         :loading="loading"
         :error="error"
         :has-searched="hasSearched"
       />
+      <UserList v-else :results="users" :loading="loading" :error="error" :has-searched="hasSearched" />
     </div>
   </main>
 </template>

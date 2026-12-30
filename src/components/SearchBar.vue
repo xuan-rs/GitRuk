@@ -1,8 +1,12 @@
 <script setup lang="ts">
-defineProps<{
-  modelValue: string;
-  loading: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    modelValue: string;
+    loading: boolean;
+    placeholder?: string;
+  }>(),
+  { placeholder: "Search repositories by name" },
+);
 
 const emit = defineEmits<{
   "update:modelValue": [value: string];
@@ -16,7 +20,7 @@ const emit = defineEmits<{
       :value="modelValue"
       class="search-input"
       type="text"
-      placeholder="Search repositories by name"
+      :placeholder="placeholder"
       aria-label="Search repositories"
       spellcheck="false"
       @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"

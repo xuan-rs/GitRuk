@@ -1,6 +1,9 @@
 import { ref, watch } from "vue";
-import { searchRepositories as fetchRepositories } from "../services/github";
-import type { Repository } from "../types/repository";
+import {
+  searchRepositories as fetchRepositories,
+  searchUsers as fetchUsers,
+} from "../services/github";
+import type { Repository, SearchMode, User } from "../types/repository";
 
 function collectLanguages(repositories: Repository[]): string[] {
   const counts = new Map<string, number>();
@@ -16,50 +19,89 @@ function collectLanguages(repositories: Repository[]): string[] {
 
 export function useRepositorySearch() {
   const query = ref("");
-  const results = ref<Repository[]>([]);
+  const searchMode = ref<SearchMode>("repositories");
+  const repositories = ref<Repository[]>([]);
+  const users = ref<User[]>([]);
   const availableLanguages = ref<string[]>([]);
   const selectedLanguage = ref("");
   const loading = ref(false);
   const error = ref("");
   const hasSearched = ref(false);
+  let requestId = 0;
 
-  async function runSearch(name: string, language: string, updateLanguages: boolean) {
-    hasSearched.value = true;
+  function clearResults() {
+    repositories.value = [];
+    users.value = [];
+    availableLanguages.value = [];
+    selectedLanguage.value = "";
+    error.value = "";
+  }
+
+  async function runRepositorySearch(
+    name: string,
+    language: string,
+    updateLanguages: boolean,
+    id: number,
+  ) {
     loading.value = true;
     error.value = "";
-    results.value = [];
+    repositories.value = [];
 
     try {
       const response = await fetchRepositories(name, language, (repo) => {
-        results.value.push(repo);
+        if (id === requestId) repositories.value.push(repo);
       });
+      if (id !== requestId) return;
       error.value = response.error ?? "";
       if (updateLanguages) {
-        availableLanguages.value = collectLanguages(results.value);
+        availableLanguages.value = collectLanguages(repositories.value);
       }
     } catch (err) {
-      results.value = [];
+      if (id !== requestId) return;
+      repositories.value = [];
       error.value = err instanceof Error ? err.message : String(err);
       if (updateLanguages) {
         availableLanguages.value = [];
       }
     } finally {
-      loading.value = false;
+      if (id === requestId) loading.value = false;
+    }
+  }
+
+  async function runUserSearch(name: string, id: number) {
+    loading.value = true;
+    error.value = "";
+    users.value = [];
+
+    try {
+      const response = await fetchUsers(name);
+      if (id !== requestId) return;
+      users.value = response.items ?? [];
+      error.value = response.error ?? "";
+    } catch (err) {
+      if (id !== requestId) return;
+      users.value = [];
+      error.value = err instanceof Error ? err.message : String(err);
+    } finally {
+      if (id === requestId) loading.value = false;
     }
   }
 
   async function search() {
     const name = query.value.trim();
     if (!name) {
-      results.value = [];
-      error.value = "";
-      availableLanguages.value = [];
-      selectedLanguage.value = "";
+      clearResults();
       return;
     }
 
-    selectedLanguage.value = "";
-    await runSearch(name, "", true);
+    const id = ++requestId;
+    hasSearched.value = true;
+    clearResults();
+    if (searchMode.value === "users") {
+      await runUserSearch(name, id);
+    } else {
+      await runRepositorySearch(name, "", true, id);
+    }
   }
 
   async function selectLanguage(value: string) {
@@ -67,22 +109,39 @@ export function useRepositorySearch() {
     if (!name) return;
     const next = selectedLanguage.value === value && value !== "" ? "" : value;
     selectedLanguage.value = next;
-    await runSearch(name, next, false);
+    if (searchMode.value !== "repositories") return;
+    const id = ++requestId;
+    error.value = "";
+    repositories.value = [];
+    await runRepositorySearch(name, next, false, id);
+  }
+
+  function selectMode(mode: SearchMode) {
+    if (searchMode.value === mode) return;
+    searchMode.value = mode;
+    if (query.value.trim()) {
+      void search();
+    } else {
+      requestId++;
+      clearResults();
+      loading.value = false;
+    }
   }
 
   watch(query, (value) => {
     if (!value.trim()) {
-      results.value = [];
-      error.value = "";
-      selectedLanguage.value = "";
-      availableLanguages.value = [];
+      requestId++;
+      clearResults();
       hasSearched.value = false;
+      loading.value = false;
     }
   });
 
   return {
     query,
-    results,
+    searchMode,
+    repositories,
+    users,
     availableLanguages,
     selectedLanguage,
     loading,
@@ -90,5 +149,6 @@ export function useRepositorySearch() {
     hasSearched,
     search,
     selectLanguage,
+    selectMode,
   };
 }

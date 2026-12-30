@@ -36,6 +36,41 @@ fn map_repositories(data: &Value) -> Vec<Value> {
         .unwrap_or_default()
 }
 
+fn map_users(data: &Value) -> Vec<Value> {
+    data.get("items")
+        .and_then(|value| value.as_array())
+        .map(|users| {
+            users
+                .iter()
+                .map(|user| {
+                    json!({
+                        "login": user.get("login").and_then(|v| v.as_str()).unwrap_or(""),
+                        "avatar_url": user.get("avatar_url").and_then(|v| v.as_str()).unwrap_or(""),
+                        "html_url": user.get("html_url").and_then(|v| v.as_str()).unwrap_or(""),
+                        "type": user.get("type").and_then(|v| v.as_str()).unwrap_or("")
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+async fn fetch_users(name: &str) -> Result<Vec<Value>, String> {
+    let query = name.trim();
+    if query.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let encoded_name: String = url::form_urlencoded::byte_serialize(query.as_bytes()).collect();
+    let q = format!("{encoded_name}+in:login");
+    let endpoint = format!(
+        "https://api.github.com/search/users?q={q}&per_page={RESULT_LIMIT}&sort=followers&order=desc"
+    );
+
+    let data = network::get_json(&endpoint).await?;
+    Ok(map_users(&data))
+}
+
 async fn fetch_repositories(name: &str, language: &str) -> Result<Vec<Value>, String> {
     let query = name.trim();
     if query.is_empty() {
@@ -61,6 +96,14 @@ async fn fetch_repositories(name: &str, language: &str) -> Result<Vec<Value>, St
 /// Search GitHub repositories by repository name and return up to 10 results.
 pub async fn search_repositories(name: String, language: String) -> Value {
     match fetch_repositories(&name, &language).await {
+        Ok(items) => json!({ "items": items }),
+        Err(err) => json!({ "error": err, "items": [] }),
+    }
+}
+
+/// Search GitHub users by login and return up to 10 results.
+pub async fn search_users(name: String) -> Value {
+    match fetch_users(&name).await {
         Ok(items) => json!({ "items": items }),
         Err(err) => json!({ "error": err, "items": [] }),
     }

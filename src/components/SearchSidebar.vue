@@ -1,22 +1,24 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import type { SearchMode } from "../types/repository";
 
 const props = defineProps<{
+  mode: SearchMode;
   language: string;
   languages: string[];
 }>();
 
 const emit = defineEmits<{
   select: [value: string];
+  selectMode: [value: SearchMode];
 }>();
 
-type GroupId = "languages";
+type GroupId = "advanced" | "languages";
 type MenuItem = { label: string; value: string };
 type Group = {
   id: GroupId;
   title: string;
   items: MenuItem[];
-  selectable: boolean;
 };
 
 const openGroup = ref<GroupId | null>("languages");
@@ -29,15 +31,34 @@ const groups = computed<Group[]>(() => [
       { label: "All", value: "" },
       ...props.languages.map((language) => ({ label: language, value: language })),
     ],
-    selectable: true,
+  },
+  {
+    id: "advanced",
+    title: "Advanced",
+    items: [
+      { label: "Repositories", value: "repositories" },
+      { label: "Users", value: "users" },
+    ],
   },
 ]);
+
+function isOpen(id: GroupId) {
+  return openGroup.value === id;
+}
 
 function toggle(id: GroupId) {
   openGroup.value = openGroup.value === id ? null : id;
 }
 
-function selectLanguage(value: string) {
+function isActive(id: GroupId, value: string) {
+  return id === "advanced" ? props.mode === value : props.language === value;
+}
+
+function selectItem(id: GroupId, value: string) {
+  if (id === "advanced") {
+    emit("selectMode", value as SearchMode);
+    return;
+  }
   emit("select", value);
 }
 </script>
@@ -45,40 +66,38 @@ function selectLanguage(value: string) {
 <template>
   <div class="sidebar-panel">
     <Transition name="spacer">
-      <div v-if="openGroup === null" class="spacer"></div>
+      <div v-if="!groups.some((group) => isOpen(group.id))" class="spacer"></div>
     </Transition>
     <template v-for="(group, index) in groups" :key="group.id">
-      <div class="group" :class="{ separated: index > 0 }">
+      <div class="group" :class="[group.id, { separated: index > 0 }]">
         <button
           type="button"
           class="group-header"
-          :aria-expanded="openGroup === group.id"
+          :aria-expanded="isOpen(group.id)"
           @click="toggle(group.id)"
         >
           <span class="group-title">{{ group.title }}</span>
-          <span class="chevron" :class="{ collapsed: openGroup !== group.id }">▾</span>
+          <span class="chevron" :class="{ collapsed: !isOpen(group.id) }">▾</span>
         </button>
         <Transition name="expand">
-          <div v-if="openGroup === group.id" class="group-list-wrap">
+          <div v-if="isOpen(group.id)" class="group-list-wrap">
             <ul class="group-list">
               <li v-for="item in group.items" :key="item.label">
                 <button
-                  v-if="group.selectable"
                   type="button"
                   class="item action"
-                  :class="{ active: language === item.value }"
-                  @click="selectLanguage(item.value)"
+                  :class="{ active: isActive(group.id, item.value) }"
+                  @click="selectItem(group.id, item.value)"
                 >
                   {{ item.label }}
                 </button>
-                <span v-else class="item muted">{{ item.label }}</span>
               </li>
             </ul>
           </div>
         </Transition>
       </div>
       <Transition name="spacer">
-        <div v-if="openGroup === group.id" class="spacer"></div>
+        <div v-if="isOpen(group.id)" class="spacer"></div>
       </Transition>
     </template>
   </div>
@@ -188,8 +207,11 @@ function selectLanguage(value: string) {
   background: transparent;
 }
 
-.muted {
-  color: var(--muted);
+.advanced .item {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .action {
