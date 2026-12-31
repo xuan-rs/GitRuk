@@ -1,5 +1,10 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
-import type { Repository, SearchResponse, UserSearchResponse } from "../types/repository";
+import type {
+  Repository,
+  RepositoryDetails,
+  SearchResponse,
+  UserSearchResponse,
+} from "../types/repository";
 
 export function searchRepositories(
   name: string,
@@ -13,4 +18,8 @@ export function searchRepositories(
 
 export function searchUsers(name: string): Promise<UserSearchResponse> {
   return invoke<UserSearchResponse>("search_users", { name });
+}
+
+export function getRepositoryDetails(owner: string, repo: string): Promise<RepositoryDetails> {
+  return invoke<RepositoryDetails>("get_repository_details", { owner, repo });
 }

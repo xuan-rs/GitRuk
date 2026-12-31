@@ -25,3 +25,17 @@ export type UserSearchResponse = {
 };
 
 export type SearchMode = "repositories" | "users";
+
+export type RepositoryLicense = {
+  name: string;
+  spdx_id: string;
+  key: string;
+  url: string;
+};
+
+export type RepositoryDetails = {
+  license?: RepositoryLicense | null;
+  license_text?: string | null;
+  readme?: string | null;
+  error?: string;
+};

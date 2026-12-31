@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { User } from "../types/repository";
 import UserCard from "./UserCard.vue";
+import RateLimitNotice from "./RateLimitNotice.vue";
+import { isRateLimitError } from "../utils/errors";
 
 defineProps<{
   results: User[];
@@ -14,7 +16,10 @@ defineProps<{
   <section v-if="hasSearched" class="results" aria-live="polite">
     <p v-if="loading && !results.length" class="status">Searching...</p>
     <template v-else>
-      <p v-if="error" class="status error">{{ error }}</p>
+      <div v-if="error && isRateLimitError(error)" class="notice-wrap">
+        <RateLimitNotice />
+      </div>
+      <p v-else-if="error" class="status error">{{ error }}</p>
       <p v-if="results.length" class="status count">{{ results.length }} users</p>
       <p v-else-if="!error" class="status">No users found.</p>
     </template>
@@ -42,6 +47,10 @@ defineProps<{
 
 .status.error {
   color: var(--error);
+}
+
+.notice-wrap {
+  padding: 8px 0 4px;
 }
 
 .status.count {

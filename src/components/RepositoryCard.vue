@@ -7,6 +7,10 @@ const props = defineProps<{
   repo: Repository;
 }>();
 
+const emit = defineEmits<{
+  select: [];
+}>();
+
 const imageFailed = ref(false);
 
 watch(
@@ -18,7 +22,14 @@ watch(
 </script>
 
 <template>
-  <li class="repo-card">
+  <li
+    class="repo-card"
+    role="button"
+    tabindex="0"
+    @click="emit('select')"
+    @keydown.enter.prevent="emit('select')"
+    @keydown.space.prevent="emit('select')"
+  >
     <div class="repo-image">
       <img
         v-if="repo.image && !imageFailed"
@@ -55,16 +66,23 @@ watch(
   border-left: 3px solid var(--accent);
   border-radius: 12px;
   box-shadow: 0 2px 8px var(--shadow-soft);
+  cursor: pointer;
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease,
     transform 0.15s ease;
 }
 
-.repo-card:hover {
+.repo-card:hover,
+.repo-card:focus-visible {
   border-color: var(--accent);
   box-shadow: 0 6px 16px var(--shadow-hover);
   transform: translateY(-1px);
+}
+
+.repo-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .repo-image {

@@ -18,3 +18,8 @@ pub async fn search_repositories(
 pub async fn search_users(name: String) -> Value {
     core::github_api::search_users(name).await
 }
+
+#[tauri::command]
+pub async fn get_repository_details(owner: String, repo: String) -> Value {
+    core::github_api::get_repository_details(owner, repo).await
+}

@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { ref } from "vue";
 import SearchBar from "./components/SearchBar.vue";
 import SearchSidebar from "./components/SearchSidebar.vue";
 import RepositoryList from "./components/RepositoryList.vue";
+import RepositoryDetail from "./components/RepositoryDetail.vue";
 import UserList from "./components/UserList.vue";
 import { useRepositorySearch } from "./composables/useRepositorySearch";
+import type { Repository } from "./types/repository";
 
 const {
   query,
@@ -19,42 +22,67 @@ const {
   selectLanguage,
   selectMode,
 } = useRepositorySearch();
+
+const selectedRepository = ref<Repository | null>(null);
+
+function openRepository(repo: Repository) {
+  selectedRepository.value = repo;
+  window.scrollTo({ top: 0 });
+}
+
+function closeRepository() {
+  selectedRepository.value = null;
+}
 </script>
 
 <template>
-  <main class="page" :class="{ searched: hasSearched }">
-    <div class="search-slot">
-      <SearchBar
-        v-model="query"
-        :loading="loading"
-        :placeholder="
-          searchMode === 'users' ? 'Search users by login' : 'Search repositories by name'
-        "
-        @search="search"
-      />
-    </div>
-    <Transition name="sidebar">
-      <aside v-if="hasSearched" class="sidebar">
-        <SearchSidebar
-          :mode="searchMode"
-          :language="selectedLanguage"
-          :languages="availableLanguages"
-          @select="selectLanguage"
-          @select-mode="selectMode"
+  <main class="page" :class="{ detail: selectedRepository, searched: hasSearched && !selectedRepository }">
+    <RepositoryDetail
+      v-if="selectedRepository"
+      :repository="selectedRepository"
+      @back="closeRepository"
+    />
+    <template v-else>
+      <div class="search-slot">
+        <SearchBar
+          v-model="query"
+          :loading="loading"
+          :placeholder="
+            searchMode === 'users' ? 'Search users by login' : 'Search repositories by name'
+          "
+          @search="search"
         />
-      </aside>
-    </Transition>
-    <div v-if="hasSearched" class="content">
-      <div class="sidebar-spacer" aria-hidden="true"></div>
-      <RepositoryList
-        v-if="searchMode === 'repositories'"
-        :results="repositories"
-        :loading="loading"
-        :error="error"
-        :has-searched="hasSearched"
-      />
-      <UserList v-else :results="users" :loading="loading" :error="error" :has-searched="hasSearched" />
-    </div>
+      </div>
+      <Transition name="sidebar">
+        <aside v-if="hasSearched" class="sidebar">
+          <SearchSidebar
+            :mode="searchMode"
+            :language="selectedLanguage"
+            :languages="availableLanguages"
+            @select="selectLanguage"
+            @select-mode="selectMode"
+          />
+        </aside>
+      </Transition>
+      <div v-if="hasSearched" class="content">
+        <div class="sidebar-spacer" aria-hidden="true"></div>
+        <RepositoryList
+          v-if="searchMode === 'repositories'"
+          :results="repositories"
+          :loading="loading"
+          :error="error"
+          :has-searched="hasSearched"
+          @select="openRepository"
+        />
+        <UserList
+          v-else
+          :results="users"
+          :loading="loading"
+          :error="error"
+          :has-searched="hasSearched"
+        />
+      </div>
+    </template>
   </main>
 </template>
 
@@ -170,6 +198,12 @@ const {
 
 .page.searched .content {
   margin-top: 80px;
+}
+
+.page.detail {
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
 }
 
 .sidebar-spacer {

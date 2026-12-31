@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Repository } from "../types/repository";
 import RepositoryCard from "./RepositoryCard.vue";
+import RateLimitNotice from "./RateLimitNotice.vue";
+import { isRateLimitError } from "../utils/errors";
 
 defineProps<{
   results: Repository[];
@@ -8,13 +10,20 @@ defineProps<{
   error: string;
   hasSearched: boolean;
 }>();
+
+const emit = defineEmits<{
+  select: [repo: Repository];
+}>();
 </script>
 
 <template>
   <section v-if="hasSearched" class="results" aria-live="polite">
     <p v-if="loading && !results.length" class="status">Searching...</p>
     <template v-else>
-      <p v-if="error" class="status error">{{ error }}</p>
+      <div v-if="error && isRateLimitError(error)" class="notice-wrap">
+        <RateLimitNotice />
+      </div>
+      <p v-else-if="error" class="status error">{{ error }}</p>
       <p v-if="results.length" class="status count">{{ results.length }} repositories</p>
       <p v-else-if="!error" class="status">No repositories found.</p>
     </template>
@@ -24,6 +33,7 @@ defineProps<{
         v-for="repo in results"
         :key="`${repo.author}/${repo.name}`"
         :repo="repo"
+        @select="emit('select', repo)"
       />
     </ul>
   </section>
@@ -46,6 +56,10 @@ defineProps<{
 
 .status.error {
   color: var(--error);
+}
+
+.notice-wrap {
+  padding: 8px 0 4px;
 }
 
 .status.count {

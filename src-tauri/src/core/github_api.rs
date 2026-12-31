@@ -55,6 +55,35 @@ fn map_users(data: &Value) -> Vec<Value> {
         .unwrap_or_default()
 }
 
+fn map_license(repository: &Value) -> Value {
+    let Some(license) = repository.get("license").filter(|value| !value.is_null()) else {
+        return Value::Null;
+    };
+
+    json!({
+        "name": license.get("name").and_then(|v| v.as_str()).unwrap_or(""),
+        "spdx_id": license.get("spdx_id").and_then(|v| v.as_str()).unwrap_or(""),
+        "key": license.get("key").and_then(|v| v.as_str()).unwrap_or(""),
+        "url": license.get("url").and_then(|v| v.as_str()).unwrap_or("")
+    })
+}
+
+fn encode_segment(value: &str) -> String {
+    url::form_urlencoded::byte_serialize(value.as_bytes()).collect()
+}
+
+async fn fetch_license_text(owner: &str, repo: &str) -> Result<Option<String>, String> {
+    let endpoint = format!("https://api.github.com/repos/{owner}/{repo}/license");
+    let text = network::get_text(&endpoint, "application/vnd.github.raw+json").await?;
+    Ok(text.filter(|text| !text.trim().is_empty()))
+}
+
+async fn fetch_readme(owner: &str, repo: &str) -> Result<Option<String>, String> {
+    let endpoint = format!("https://api.github.com/repos/{owner}/{repo}/readme");
+    let html = network::get_text(&endpoint, "application/vnd.github.html+json").await?;
+    Ok(html.filter(|html| !html.trim().is_empty()))
+}
+
 async fn fetch_users(name: &str) -> Result<Vec<Value>, String> {
     let query = name.trim();
     if query.is_empty() {
@@ -107,6 +136,47 @@ pub async fn search_users(name: String) -> Value {
         Ok(items) => json!({ "items": items }),
         Err(err) => json!({ "error": err, "items": [] }),
     }
+}
+
+/// Fetch repository license metadata, raw license text, and rendered README HTML.
+pub async fn get_repository_details(owner: String, repo: String) -> Value {
+    let owner = encode_segment(owner.trim());
+    let repo = encode_segment(repo.trim());
+    if owner.is_empty() || repo.is_empty() {
+        return json!({ "error": "Repository owner and name are required" });
+    }
+
+    let endpoint = format!("https://api.github.com/repos/{owner}/{repo}");
+    let repository = match network::get_json(&endpoint).await {
+        Ok(data) => data,
+        Err(err) => return json!({ "error": err }),
+    };
+
+    let license = map_license(&repository);
+    let has_license = !license.is_null();
+    let license_future = async {
+        if has_license {
+            fetch_license_text(&owner, &repo).await
+        } else {
+            Ok(None)
+        }
+    };
+    let (license_result, readme_result) = tokio::join!(license_future, fetch_readme(&owner, &repo));
+
+    let license_text = match license_result {
+        Ok(text) => text,
+        Err(err) => return json!({ "error": err }),
+    };
+    let readme = match readme_result {
+        Ok(html) => html,
+        Err(err) => return json!({ "error": err }),
+    };
+
+    json!({
+        "license": license,
+        "license_text": license_text,
+        "readme": readme
+    })
 }
 
 /// Search repositories and emit each item as soon as it is available.
