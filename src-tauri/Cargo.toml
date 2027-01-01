@@ -1,6 +1,6 @@
 [package]
 name = "GitRuk"
-version = "27.0.0-alpha.4"
+version = "27.0.0-beta.1"
 description = "A cross-platform third-party GitHub client built with Tauri"
 authors = ["xuan-rs"]
 edition = "2024"
