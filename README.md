@@ -1,11 +1,12 @@
-<table>
-  <tr>
-    <td><img src="public/logo.svg" width="75" height="75" /></td>
-    <td valign="middle"><h2>GitRuk</h2></td>
-  </tr>
-</table>
+<div align="center">
+    <img src="public/logo.svg" alt="Logo" width="75"/>
+</div>
 
+<h1 align="center">GitRuk</h1>
+
+<div align="center">
 A cross-platform third-party GitHub client built with Tauri 2, Vue 3, and Rust.
+</div>
 
 ---
 

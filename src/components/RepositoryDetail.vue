@@ -4,8 +4,9 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Repository, RepositoryDetails } from "../types/repository";
 import { getRepositoryDetails } from "../services/github";
 import { prepareReadmeHtml } from "../utils/readme";
-import { isRateLimitError } from "../utils/errors";
+import { isRateLimitError, isRequestFailedError } from "../utils/errors";
 import RateLimitNotice from "./RateLimitNotice.vue";
+import ConnectionErrorNotice from "./ConnectionErrorNotice.vue";
 
 type DetailView = "readme" | "license";
 
@@ -106,6 +107,9 @@ function handleReadmeClick(event: MouseEvent) {
       <p v-if="loading" class="status">Loading repository...</p>
       <div v-else-if="error && isRateLimitError(error)" class="detail-notice">
         <RateLimitNotice />
+      </div>
+      <div v-else-if="error && isRequestFailedError(error)" class="detail-notice">
+        <ConnectionErrorNotice />
       </div>
       <p v-else-if="error" class="status error">{{ error }}</p>
 

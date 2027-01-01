@@ -2,7 +2,8 @@
 import type { User } from "../types/repository";
 import UserCard from "./UserCard.vue";
 import RateLimitNotice from "./RateLimitNotice.vue";
-import { isRateLimitError } from "../utils/errors";
+import ConnectionErrorNotice from "./ConnectionErrorNotice.vue";
+import { isRateLimitError, isRequestFailedError } from "../utils/errors";
 
 defineProps<{
   results: User[];
@@ -18,6 +19,9 @@ defineProps<{
     <template v-else>
       <div v-if="error && isRateLimitError(error)" class="notice-wrap">
         <RateLimitNotice />
+      </div>
+      <div v-else-if="error && isRequestFailedError(error)" class="notice-wrap">
+        <ConnectionErrorNotice />
       </div>
       <p v-else-if="error" class="status error">{{ error }}</p>
       <p v-if="results.length" class="status count">{{ results.length }} users</p>
