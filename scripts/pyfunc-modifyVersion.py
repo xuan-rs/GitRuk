@@ -1,12 +1,15 @@
 import json
 import sys
 import tomlkit
+import os
 
 class Paths:
-    PACKAGE_JSON      = "../package.json"
-    PACKAGE_LOCK_JSON = "../package-lock.json"
-    CARGO_TOML        = "../src-tauri/Cargo.toml"
-    TAURI_CONF_JSON   = "../src-tauri/tauri.conf.json"
+    GITRUK            = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+
+    PACKAGE_JSON      = f"{GITRUK}/package.json"
+    PACKAGE_LOCK_JSON = f"{GITRUK}/package-lock.json"
+    CARGO_TOML        = f"{GITRUK}/src-tauri/Cargo.toml"
+    TAURI_CONF_JSON   = f"{GITRUK}/src-tauri/tauri.conf.json"
 
 def read_json(path: str) -> dict:
     with open(path, "r") as f:
