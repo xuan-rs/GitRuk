@@ -21,6 +21,11 @@ const {
   search,
   selectLanguage,
   selectMode,
+  currentPage,
+  hasMore,
+  totalPages,
+  goToPrev,
+  goToNext,
 } = useRepositorySearch();
 
 const selectedRepository = ref<Repository | null>(null);
@@ -72,6 +77,11 @@ function closeRepository() {
           :loading="loading"
           :error="error"
           :has-searched="hasSearched"
+          :current-page="currentPage"
+          :total-pages="totalPages"
+          :has-more="hasMore"
+          @prev="goToPrev"
+          @next="goToNext"
           @select="openRepository"
         />
         <UserList
@@ -80,6 +90,11 @@ function closeRepository() {
           :loading="loading"
           :error="error"
           :has-searched="hasSearched"
+          :current-page="currentPage"
+          :total-pages="totalPages"
+          :has-more="hasMore"
+          @prev="goToPrev"
+          @next="goToNext"
         />
       </div>
     </template>

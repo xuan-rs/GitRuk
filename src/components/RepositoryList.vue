@@ -10,6 +10,11 @@ defineProps<{
   loading: boolean;
   error: string;
   hasSearched: boolean;
+  currentPage: number;
+  totalPages: number;
+  hasMore: boolean;
+  onPrev: () => void;
+  onNext: () => void;
 }>();
 
 const emit = defineEmits<{
@@ -40,6 +45,26 @@ const emit = defineEmits<{
         @select="emit('select', repo)"
       />
     </ul>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        class="pagination-button"
+        :disabled="currentPage <= 1"
+        @click="onPrev"
+      >
+        ←
+      </button>
+      <span class="pagination-number">{{ currentPage }}</span>
+      <button
+        type="button"
+        class="pagination-button"
+        :disabled="!hasMore"
+        @click="onNext"
+      >
+        →
+      </button>
+    </div>
+    <p class="pagination-total">Total: {{ totalPages }} pages</p>
   </section>
 </template>
 
@@ -81,5 +106,75 @@ const emit = defineEmits<{
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.next-button {
+  margin-top: 12px;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-strong);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.next-button:hover {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pagination-button {
+  min-width: 28px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.pagination-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pagination-button:not(:disabled):hover {
+  color: var(--accent-strong);
+  background: var(--tint);
+  border-color: var(--accent);
+}
+
+.pagination-number {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.pagination-total {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
 }
 </style>

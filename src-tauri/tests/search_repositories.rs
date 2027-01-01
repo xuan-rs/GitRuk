@@ -22,7 +22,7 @@ async fn search_repository_interactive() {
         .expect("failed to read language");
 
     println!("Searching repositories for: {name}");
-    let result = search_repositories(name.to_string(), language.trim().to_string()).await;
+    let result = search_repositories(name.to_string(), language.trim().to_string(), 1).await;
     println!(
         "{}",
         serde_json::to_string_pretty(&result).expect("failed to format search result")

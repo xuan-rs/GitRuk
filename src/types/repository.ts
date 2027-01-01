@@ -9,6 +9,7 @@ export type Repository = {
 
 export type SearchResponse = {
   items?: Repository[];
+  total_count?: number;
   error?: string;
 };
 
@@ -21,6 +22,7 @@ export type User = {
 
 export type UserSearchResponse = {
   items?: User[];
+  total_count?: number;
   error?: string;
 };
 

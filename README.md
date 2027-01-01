@@ -13,5 +13,4 @@ A cross-platform third-party GitHub client built with Tauri 2, Vue 3, and Rust.
 ### Features
 
 - Cross-platform support (Windows, macOS, Linux)
-- Lightweight (on Windows, a single EXE is under 5 MB)
 - A search engine like interface

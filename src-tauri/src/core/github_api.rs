@@ -84,26 +84,34 @@ async fn fetch_readme(owner: &str, repo: &str) -> Result<Option<String>, String>
     Ok(html.filter(|html| !html.trim().is_empty()))
 }
 
-async fn fetch_users(name: &str) -> Result<Vec<Value>, String> {
+async fn fetch_users(name: &str, page: usize) -> Result<(Vec<Value>, u64), String> {
     let query = name.trim();
     if query.is_empty() {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), 0));
     }
 
     let encoded_name: String = url::form_urlencoded::byte_serialize(query.as_bytes()).collect();
     let q = format!("{encoded_name}+in:login");
     let endpoint = format!(
-        "https://api.github.com/search/users?q={q}&per_page={RESULT_LIMIT}&sort=followers&order=desc"
+        "https://api.github.com/search/users?q={q}&per_page={RESULT_LIMIT}&page={page}&sort=followers&order=desc"
     );
 
     let data = network::get_json(&endpoint).await?;
-    Ok(map_users(&data))
+    let total_count = data
+        .get("total_count")
+        .and_then(|value| value.as_u64())
+        .unwrap_or(0);
+    Ok((map_users(&data), total_count))
 }
 
-async fn fetch_repositories(name: &str, language: &str) -> Result<Vec<Value>, String> {
+async fn fetch_repositories(
+    name: &str,
+    language: &str,
+    page: usize,
+) -> Result<(Vec<Value>, u64), String> {
     let query = name.trim();
     if query.is_empty() {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), 0));
     }
 
     let encoded_name: String = url::form_urlencoded::byte_serialize(query.as_bytes()).collect();
@@ -115,25 +123,35 @@ async fn fetch_repositories(name: &str, language: &str) -> Result<Vec<Value>, St
         q.push_str(&format!("+language:{encoded_language}"));
     }
     let endpoint = format!(
-        "https://api.github.com/search/repositories?q={q}&per_page={RESULT_LIMIT}&sort=stars&order=desc"
+        "https://api.github.com/search/repositories?q={q}&per_page={RESULT_LIMIT}&page={page}&sort=stars&order=desc"
     );
 
     let data = network::get_json(&endpoint).await?;
-    Ok(map_repositories(&data))
+    let total_count = data
+        .get("total_count")
+        .and_then(|value| value.as_u64())
+        .unwrap_or(0);
+    Ok((map_repositories(&data), total_count))
 }
 
 /// Search GitHub repositories by repository name and return up to 10 results.
-pub async fn search_repositories(name: String, language: String) -> Value {
-    match fetch_repositories(&name, &language).await {
-        Ok(items) => json!({ "items": items }),
+pub async fn search_repositories(name: String, language: String, page: usize) -> Value {
+    match fetch_repositories(&name, &language, page).await {
+        Ok((items, total_count)) => json!({
+            "items": items,
+            "total_count": total_count
+        }),
         Err(err) => json!({ "error": err, "items": [] }),
     }
 }
 
 /// Search GitHub users by login and return up to 10 results.
-pub async fn search_users(name: String) -> Value {
-    match fetch_users(&name).await {
-        Ok(items) => json!({ "items": items }),
+pub async fn search_users(name: String, page: usize) -> Value {
+    match fetch_users(&name, page).await {
+        Ok((items, total_count)) => json!({
+            "items": items,
+            "total_count": total_count
+        }),
         Err(err) => json!({ "error": err, "items": [] }),
     }
 }
@@ -180,19 +198,24 @@ pub async fn get_repository_details(owner: String, repo: String) -> Value {
 }
 
 /// Search repositories and emit each item as soon as it is available.
-pub async fn stream_search_repositories<F>(name: String, language: String, mut on_repo: F) -> Value
+pub async fn stream_search_repositories<F>(
+    name: String,
+    language: String,
+    page: usize,
+    mut on_repo: F,
+) -> Value
 where
     F: FnMut(Value),
 {
-    match fetch_repositories(&name, &language).await {
-        Ok(items) => {
+    match fetch_repositories(&name, &language, page).await {
+        Ok((items, total_count)) => {
             for repo in items {
                 on_repo(repo);
                 // GitHub returns the page in one response; pace emissions so the UI
                 // renders results progressively instead of all at once.
                 tokio::time::sleep(STREAM_INTERVAL).await;
             }
-            json!({ "items": [] })
+            json!({ "items": [], "total_count": total_count })
         }
         Err(err) => json!({ "error": err, "items": [] }),
     }
