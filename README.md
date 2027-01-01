@@ -1,5 +1,5 @@
 <div align="center">
-    <img src="public/logo.svg" alt="Logo" width="75"/>
+    <img src="public/logo.svg" alt="Logo" width="85"/>
 </div>
 
 <h1 align="center">GitRuk</h1>
